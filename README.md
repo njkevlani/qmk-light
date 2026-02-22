@@ -56,7 +56,7 @@ List compatible devices:
 qmk-light --list
 ```
 
-Read brightness (defaults to first compatible device):
+Read brightness (uses the first compatible device by default):
 
 ```bash
 qmk-light --get-brightness
@@ -77,10 +77,17 @@ qmk-light --set-brightness +5
 qmk-light --set-brightness -10
 ```
 
-Use the first compatible device explicitly:
+Use the first compatible device explicitly (same selection as default behavior):
 
 ```bash
 qmk-light --first-device --set-brightness 50
+```
+
+Run quietly (suppress error messages; useful for scripts):
+
+```bash
+qmk-light --quiet --get-brightness
+qmk-light -q --device 0 --set-brightness 50
 ```
 
 Show help:

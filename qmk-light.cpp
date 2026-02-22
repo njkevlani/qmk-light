@@ -69,6 +69,7 @@ struct DeviceInfo {
 struct Options {
   bool list_devices = false;
   bool first_device = false;
+  bool quiet = false;
   std::optional<std::string> device_selector;
   bool get_brightness = false;
   std::optional<std::string> set_brightness;
@@ -100,6 +101,7 @@ void PrintUsage(const char* argv0) {
       << "Options:\n"
       << "  --first-device                  Use first compatible device\n"
       << "  --list                          List compatible devices\n"
+      << "  -q, --quiet                     Suppress error messages\n"
       << "  --device <index|path>           Target a specific device\n"
       << "  --get-brightness                Print brightness in percent\n"
       << "  --set-brightness <num|+num|-num> Set absolute or relative brightness\n";
@@ -128,6 +130,8 @@ bool ParseArgs(int argc, char** argv, Options* options) {
       options->list_devices = true;
     } else if (arg == "--first-device") {
       options->first_device = true;
+    } else if (arg == "-q" || arg == "--quiet") {
+      options->quiet = true;
     } else if (arg == "--device") {
       if (i + 1 >= argc) {
         std::cerr << "Missing value for --device\n";
@@ -289,6 +293,12 @@ std::optional<int> ComputeTargetBrightness(const std::string& spec, int current)
   return ParseInt(spec);
 }
 
+void PrintError(const Options& opts, const std::string& message) {
+  if (!opts.quiet) {
+    std::cerr << message << "\n";
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -313,22 +323,24 @@ int main(int argc, char** argv) {
   }
 
   if (!opts.get_brightness && !opts.set_brightness.has_value()) {
-    std::cerr << "Choose one operation: --get-brightness or --set-brightness\n";
-    PrintUsage(argv[0]);
+    PrintError(opts, "Choose one operation: --get-brightness or --set-brightness");
+    if (!opts.quiet) {
+      PrintUsage(argv[0]);
+    }
     hid_exit();
     return 2;
   }
 
   auto selected = SelectDevice(devices, opts);
   if (!selected.has_value()) {
-    std::cerr << "No matching compatible device found\n";
+    PrintError(opts, "No matching compatible device found");
     hid_exit();
     return 1;
   }
 
   auto channel = DetectBrightnessChannel(*selected);
   if (!channel.has_value()) {
-    std::cerr << "Selected device does not expose a supported brightness channel\n";
+    PrintError(opts, "Selected device does not expose a supported brightness channel");
     hid_exit();
     return 1;
   }
@@ -336,7 +348,7 @@ int main(int argc, char** argv) {
   if (opts.get_brightness) {
     auto value = GetBrightness(*selected, *channel);
     if (!value.has_value()) {
-      std::cerr << "Failed to read brightness\n";
+      PrintError(opts, "Failed to read brightness");
       hid_exit();
       return 1;
     }
@@ -347,20 +359,20 @@ int main(int argc, char** argv) {
 
   auto current = GetBrightness(*selected, *channel);
   if (!current.has_value()) {
-    std::cerr << "Failed to read current brightness\n";
+    PrintError(opts, "Failed to read current brightness");
     hid_exit();
     return 1;
   }
 
   auto target = ComputeTargetBrightness(*opts.set_brightness, *current);
   if (!target.has_value()) {
-    std::cerr << "Invalid --set-brightness value: " << *opts.set_brightness << "\n";
+    PrintError(opts, std::string("Invalid --set-brightness value: ") + *opts.set_brightness);
     hid_exit();
     return 2;
   }
 
   if (!SetBrightness(*selected, *channel, *target)) {
-    std::cerr << "Failed to set brightness\n";
+    PrintError(opts, "Failed to set brightness");
     hid_exit();
     return 1;
   }
