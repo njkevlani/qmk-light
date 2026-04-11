@@ -96,6 +96,38 @@ Show help:
 qmk-light --help
 ```
 
+## Troubleshooting
+
+### Udev Permissions
+
+If you encounter the error `Selected device does not expose a supported brightness channel` or if the CLI only works when run with `sudo`, it is likely a permissions issue with your `udev` rules. Your user needs read/write access to the `/dev/hidraw*` device node.
+
+1. **Install standard QMK rules:**
+   Many distributions provide a `qmk` package or `qmk-udev-rules` package that includes rules for most standard QMK/VIA keyboards. Try installing that first and reloading your udev rules.
+
+2. **Create a custom udev rule:**
+   If your keyboard is a vendor fork or not in the official QMK database, you will need to create a custom rule.
+
+   First, find your keyboard's Vendor ID (vid) and Product ID (pid) by running:
+   ```bash
+   qmk-light --list
+   ```
+   *Note: If the list is empty, try running `sudo qmk-light --list`.*
+
+   Create a new file at `/etc/udev/rules.d/50-qmk-light.rules` with the following content, replacing `XXXX` and `YYYY` with your actual vid and pid:
+
+   ```text
+   KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="XXXX", ATTRS{idProduct}=="YYYY", MODE="0660", TAG+="uaccess"
+   ```
+
+3. **Apply the rules:**
+   Reload the udev rules and force them to apply:
+   ```bash
+   sudo udevadm control --reload-rules
+   sudo udevadm trigger --subsystem-match=hidraw --action=add
+   ```
+   *(Alternatively, you can just unplug and replug your keyboard).*
+
 ## Maintenance
 
 ### Compilation
