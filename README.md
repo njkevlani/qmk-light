@@ -77,6 +77,48 @@ qmk-light --set-brightness +5
 qmk-light --set-brightness -10
 ```
 
+List standard RGB effect modes:
+
+```bash
+qmk-light --list-effects
+```
+
+Get current effect ID:
+
+```bash
+qmk-light --get-effect
+```
+
+Set effect ID (0-255):
+
+```bash
+qmk-light --set-effect 12
+```
+
+Get current effect speed:
+
+```bash
+qmk-light --get-effect-speed
+```
+
+Set effect speed (0-255):
+
+```bash
+qmk-light --set-effect-speed 128
+```
+
+Get current color (Hue, Saturation):
+
+```bash
+qmk-light --get-color
+```
+
+Set color (Hue 0-255, Saturation 0-255):
+
+```bash
+qmk-light --set-color 128,255
+```
+
 Use the first compatible device explicitly (same selection as default behavior):
 
 ```bash
